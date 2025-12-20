@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { MapPin, Radio, TrendingUp, Users, Activity, X } from 'lucide-react';
+import { MapPin, Radio, Activity, X } from 'lucide-react';
 import './MapView.css';
 
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = 'http://localhost:4000/api';
 
 const MapView = ({ onStationSelect }) => {
   const [baseStations, setBaseStations] = useState([]);
@@ -17,11 +17,12 @@ const MapView = ({ onStationSelect }) => {
   const fetchBaseStations = async () => {
     try {
       const response = await fetch(`${API_BASE_URL}/base-stations`);
+      if (!response.ok) throw new Error('Failed to fetch base stations');
       const data = await response.json();
-      setBaseStations(data.base_stations);
-      setLoading(false);
+      setBaseStations(data.base_stations || []);
     } catch (error) {
       console.error('Error fetching base stations:', error);
+    } finally {
       setLoading(false);
     }
   };
@@ -54,12 +55,10 @@ const MapView = ({ onStationSelect }) => {
     }
   };
 
-  // Calculate position on map (India bounds approximation)
   const getMarkerPosition = (lat, lng) => {
-    // India bounds: lat 8-35, lng 68-97
     const latPercent = ((lat - 8) / (35 - 8)) * 100;
     const lngPercent = ((lng - 68) / (97 - 68)) * 100;
-    
+
     return {
       top: `${100 - latPercent}%`,
       left: `${lngPercent}%`
@@ -136,59 +135,37 @@ const MapView = ({ onStationSelect }) => {
         <div className="map-display">
           <div className="india-map">
             <svg viewBox="0 0 800 1000" className="map-svg">
-              {/* Simplified India outline */}
               <path
                 d="M400 100 L500 150 L550 200 L600 300 L650 400 L650 600 L600 700 L550 800 L500 850 L450 900 L400 950 L350 900 L300 850 L250 800 L200 700 L150 600 L150 400 L200 300 L250 200 L300 150 Z"
                 fill="rgba(59, 130, 246, 0.05)"
                 stroke="rgba(59, 130, 246, 0.3)"
                 strokeWidth="2"
               />
-              
-              {/* Regional labels */}
-              <text x="300" y="250" fill="#94a3b8" fontSize="20" fontWeight="600">North</text>
-              <text x="500" y="450" fill="#94a3b8" fontSize="20" fontWeight="600">East</text>
-              <text x="400" y="700" fill="#94a3b8" fontSize="20" fontWeight="600">South</text>
-              <text x="200" y="450" fill="#94a3b8" fontSize="20" fontWeight="600">West</text>
             </svg>
 
-            {/* Base station markers */}
             {baseStations.map((station) => {
               const position = getMarkerPosition(station.latitude, station.longitude);
               const isSelected = selectedStation?.id === station.id;
               const isHovered = hoveredStation?.id === station.id;
-              
+
               return (
                 <div
                   key={station.id}
                   className={`map-marker ${isSelected ? 'selected' : ''} ${isHovered ? 'hovered' : ''}`}
-                  style={{
-                    ...position,
-                    borderColor: getStatusColor(station.status)
-                  }}
+                  style={{ ...position, borderColor: getStatusColor(station.status) }}
                   onClick={() => handleStationClick(station)}
                   onMouseEnter={() => setHoveredStation(station)}
                   onMouseLeave={() => setHoveredStation(null)}
                 >
                   <MapPin size={24} />
-                  
-                  {/* Coverage radius */}
-                  <div 
+                  <div
                     className="coverage-radius"
                     style={{
                       width: `${station.coverage_radius * 20}px`,
                       height: `${station.coverage_radius * 20}px`,
                       borderColor: getStatusColor(station.status)
                     }}
-                  ></div>
-
-                  {/* Tooltip on hover */}
-                  {isHovered && (
-                    <div className="marker-tooltip">
-                      <strong>{station.name}</strong>
-                      <p>{station.city}</p>
-                      <span>{getStatusLabel(station.status)}</span>
-                    </div>
-                  )}
+                  />
                 </div>
               );
             })}
@@ -196,7 +173,6 @@ const MapView = ({ onStationSelect }) => {
         </div>
       </div>
 
-      {/* Station Details Panel */}
       {selectedStation && (
         <div className="station-details-panel">
           <div className="panel-header">
@@ -219,22 +195,12 @@ const MapView = ({ onStationSelect }) => {
               <span className="detail-value">{selectedStation.city}, {selectedStation.region}</span>
             </div>
             <div className="detail-row">
-              <span className="detail-label">Status:</span>
-              <span className="detail-value" style={{ color: getStatusColor(selectedStation.status) }}>
-                {getStatusLabel(selectedStation.status)}
-              </span>
-            </div>
-            <div className="detail-row">
-              <span className="detail-label">Coverage:</span>
-              <span className="detail-value">{selectedStation.coverage_radius} km radius</span>
-            </div>
-            <div className="detail-row">
               <span className="detail-label">Coordinates:</span>
               <span className="detail-value">
-                {selectedStation.latitude.toFixed(4)}°N, {selectedStation.longitude.toFixed(4)}°E
+                {selectedStation.latitude?.toFixed(4)}°N, {selectedStation.longitude?.toFixed(4)}°E
               </span>
             </div>
-            
+
             <button className="view-dashboard-btn" onClick={handleViewDashboard}>
               <Activity size={20} />
               View KPI Dashboard
@@ -242,25 +208,6 @@ const MapView = ({ onStationSelect }) => {
           </div>
         </div>
       )}
-
-      {/* Legend */}
-      <div className="map-legend">
-        <h3>Legend</h3>
-        <div className="legend-items">
-          <div className="legend-item">
-            <div className="legend-color" style={{ background: '#10b981' }}></div>
-            <span>Operational</span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color" style={{ background: '#f59e0b' }}></div>
-            <span>Warning</span>
-          </div>
-          <div className="legend-item">
-            <div className="legend-color" style={{ background: '#6b7280' }}></div>
-            <span>Maintenance</span>
-          </div>
-        </div>
-      </div>
     </div>
   );
 };
