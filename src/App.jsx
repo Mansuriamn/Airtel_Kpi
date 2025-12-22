@@ -14,7 +14,8 @@ import {
 import MapView from './MapView';
 import './App.css';
 
-const API_BASE_URL = 'http://localhost:4000/api';
+const API_BASE_URL = 'http://34.229.178.16:4000/api';
+
 
 /* -------- KPI COLOR CONFIG -------- */
 const KPI_COLORS = {
